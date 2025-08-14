@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Diálogo entre Expertos - Soñador vs Realista</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+    /* Estilos generales */
+    body {
+        font-family: 'Inter', sans-serif; /* Fuente Inter */
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+        background-color: #f0f2f5; /* Fondo suave */
+        color: #333;
+    }
+    h1 {
+        text-align: center;
+        color: #2c3e50; /* Color de título */
+        margin-bottom: 20px;
+        font-size: 2.5rem;
+    }
+    /* Contenedor principal del chat */
+    #chat-container {
+        width: 100%;
+        max-width: 700px;
+        background-color: #ffffff; /* Fondo blanco para el chat */
+        border-radius: 12px; /* Esquinas redondeadas */
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1); /* Sombra suave */
+        overflow: hidden; /* Asegura que el contenido no se desborde */
+        display: flex;
+        flex-direction: column;
+        margin-bottom: 20px;
+    }
+    /* Área de visualización del chat */
+    #chat {
+        padding: 15px;
+        height: 400px;
+        overflow-y: auto; /* Scroll vertical si el contenido excede */
+        background: #f9f9f9; /* Fondo ligeramente gris para el chat */
+        display: flex;
+        flex-direction: column;
+        gap: 10px; /* Espacio entre mensajes */
+        border-bottom: 1px solid #eee; /* Separador */
+    }
+    /* Estilo para cada mensaje */
+    .message {
+        margin: 0;
+        padding: 10px 15px;
+        border-radius: 18px; /* Más redondeado */
+        max-width: 75%; /* Ancho máximo para mensajes */
+        word-wrap: break-word; /* Rompe palabras largas */
+        line-height: 1.5;
+        font-size: 0.95rem;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); /* Sombra sutil */
+    }
+    /* Estilo para mensajes del soñador */
+    .soñador {
+        background-color: #e0f2ff; /* Azul claro */
+        color: #0056b3; /* Azul oscuro */
+        align-self: flex-start; /* Alineado a la izquierda */
+        border-bottom-left-radius: 4px; /* Pequeño ajuste para la esquina */
+    }
+    /* Estilo para mensajes del realista */
+    .realista {
+        background-color: #d4f8e7; /* Verde claro */
+        color: #1a7a3b; /* Verde oscuro */
+        align-self: flex-end; /* Alineado a la derecha */
+        border-bottom-right-radius: 4px; /* Pequeño ajuste para la esquina */
+    }
+    /* Área de entrada de texto y botones */
+    #inputArea {
+        display: flex;
+        flex-direction: column;
+        padding: 15px;
+        background-color: #ffffff;
+    }
+    textarea {
+        resize: vertical; /* Permite redimensionar verticalmente */
+        padding: 12px;
+        font-size: 1rem;
+        border-radius: 8px;
+        border: 1px solid #ddd;
+        margin-bottom: 10px;
+        width: calc(100% - 24px); /* Ancho completo menos padding */
+        min-height: 80px;
+        box-sizing: border-box; /* Incluye padding en el ancho */
+    }
+    /* Estilo base para botones */
+    button {
+        padding: 12px 20px;
+        font-size: 1.05rem;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        margin-bottom: 8px;
+        transition: background-color 0.3s ease, transform 0.1s ease; /* Transiciones suaves */
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1); /* Sombra para botones */
+    }
+    button:last-child {
+        margin-bottom: 0; /* No margen inferior para el último botón */
+    }
+    /* Colores específicos para cada botón */
+    button#btnDreamer {
+        background-color: #007bff; /* Azul primario */
+        color: white;
+    }
+    button#btnRealist {
+        background-color: #28a745; /* Verde */
+        color: white;
+    }
+    button#btnClear {
+        background-color: #dc3545; /* Rojo */
+        color: white;
+    }
+    button#btnAutoDebate { /* Nuevo botón para debate automático */
+        background-color: #6f42c1; /* Púrpura */
+        color: white;
+    }
+    /* Efectos hover y active para botones */
+    button:hover {
+        transform: translateY(-1px); /* Ligero levantamiento */
+        opacity: 0.9;
+    }
+    button:active {
+        transform: translateY(0); /* Vuelve a la posición original */
+        box-shadow: none; /* Elimina la sombra al hacer click */
+    }
+    button:disabled {
+        background-color: #cccccc;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+    }
+
+    /* Estilos del Modal */
+    .modal {
+        display: none; /* Oculto por defecto */
+        position: fixed; /* Posición fija en la pantalla */
+        z-index: 1000; /* Por encima de otros elementos */
+        left: 0;
+        top: 0;
+        width: 100%; /* Ancho completo */
+        height: 100%; /* Alto completo */
+        overflow: auto; /* Permite scroll si el contenido es muy grande */
+        background-color: rgba(0,0,0,0.4); /* Fondo semi-transparente */
+        justify-content: center; /* Centra horizontalmente */
+        align-items: center; /* Centra verticalmente */
+    }
+    .modal-content {
+        background-color: #fefefe;
+        margin: auto;
+        padding: 25px;
+        border: 1px solid #888;
+        width: 80%;
+        max-width: 400px; /* Ancho máximo para el modal */
+        border-radius: 10px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.3); /* Sombra para el modal */
+        text-align: center;
+    }
+    .modal-content h2 {
+        margin-top: 0;
+        color: #333;
+    }
+    .modal-content p {
+        margin-bottom: 20px;
+        font-size: 1.1rem;
+        color: #555;
+    }
+    .modal-content button {
+        background-color: #007bff;
+        color: white;
+        padding: 10px 20px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 1rem;
+        box-shadow: none; /* Sin sombra para el botón del modal */
+    }
+    .modal-content button:hover {
+        background-color: #0056b3;
+    }
+
+    /* Ajustes Responsivos */
+    @media (max-width: 768px) {
+        body {
+            padding: 10px;
+        }
+        h1 {
+            font-size: 2rem;
+        }
+        #chat-container {
+            border-radius: 8px;
+        }
+        #chat {
+            height: 300px;
+            padding: 10px;
+        }
+        .message {
+            max-width: 90%;
+            font-size: 0.9rem;
+        }
+        textarea {
+            padding: 10px;
+            font-size: 0.95rem;
+        }
+        button {
+            padding: 10px 15px;
+            font-size: 0.95rem;
+        }
+    }
+</style>
+</head>
+<body>
+
+<h1>Diálogo entre Expertos</h1>
+
+<div id="chat-container">
+    <div id="chat"></div>
+    <div id="inputArea">
+        <textarea id="userMessage" placeholder="Escribe un mensaje para iniciar..."></textarea>
+        <button id="btnDreamer">Responder Soñador</button>
+        <button id="btnRealist">Responder Realista</button>
+        <button id="btnAutoDebate">Iniciar Debate Automático</button>
+        <button id="btnClear">Limpiar Historial</button>
+    </div>
+</div>
+
+<div id="myModal" class="modal">
+    <div class="modal-content">
+        <h2 id="modalTitle"></h2>
+        <p id="modalMessage"></p>
+        <button id="modalCloseBtn">Aceptar</button>
+    </div>
+</div>
+
+<script>
+    console.log("Script de index.html cargado."); // Log para verificar la carga del script
+
+    // Obtener referencias a los elementos del DOM
+    const chat = document.getElementById('chat');
+    const userMessage = document.getElementById('userMessage');
+    const btnDreamer = document.getElementById('btnDreamer');
+    const btnRealist = document.getElementById('btnRealist');
+    const btnClear = document.getElementById('btnClear');
+    const btnAutoDebate = document.getElementById('btnAutoDebate'); // Nuevo botón
+
+    // Elementos del modal
+    const myModal = document.getElementById('myModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalMessage = document.getElementById('modalMessage');
+    const modalCloseBtn = document.getElementById('modalCloseBtn');
+
+    /**
+     * Muestra un modal personalizado con un título y un mensaje.
+     * @param {string} title - El título del modal.
+     * @param {string} message - El mensaje a mostrar en el modal.
+     */
+    function showAlert(title, message) {
+        modalTitle.textContent = title;
+        modalMessage.textContent = message;
+        myModal.style.display = 'flex'; // Usar flex para centrar el modal
+    }
+
+    // Cierra el modal cuando se hace clic en el botón "Aceptar"
+    modalCloseBtn.addEventListener('click', () => {
+        myModal.style.display = 'none';
+    });
+
+    // Cierra el modal cuando se hace clic fuera del contenido del modal
+    window.addEventListener('click', (event) => {
+        if (event.target == myModal) {
+            myModal.style.display = 'none';
+        }
+    });
+
+    /**
+     * Habilita o deshabilita los botones y el campo de texto.
+     * @param {boolean} disabled - True para deshabilitar, false para habilitar.
+     */
+    function setButtonsDisabled(disabled) {
+        btnDreamer.disabled = disabled;
+        btnRealist.disabled = disabled;
+        btnClear.disabled = disabled;
+        btnAutoDebate.disabled = disabled;
+        userMessage.disabled = disabled;
+    }
+
+    /**
+     * Carga el historial de conversación desde el backend y lo muestra en el chat.
+     * @returns {Promise<Array>} Una promesa que resuelve con el historial de conversación.
+     */
+    async function loadHistory() {
+        try {
+            const res = await fetch('http://localhost:5000/api/conversation');
+            if (!res.ok) {
+                const errorText = await res.text();
+                throw new Error(`Error al cargar historial: ${res.status} - ${errorText}`);
+            }
+            const data = await res.json();
+            chat.innerHTML = '';
+            data.forEach(item => {
+                const div = document.createElement('div');
+                div.classList.add('message');
+                div.classList.add(item.expert);
+                div.textContent = `${item.expert.toUpperCase()}: ${item.message}`;
+                chat.appendChild(div);
+            });
+            chat.scrollTop = chat.scrollHeight;
+            return data;
+        } catch (error) {
+            showAlert('Error', error.message);
+            return [];
+        }
+    }
+
+    /**
+     * Envía un mensaje al backend y solicita una respuesta de un experto.
+     * @param {string} expert - El tipo de experto ('dreamer' o 'realist').
+     * @param {string} messageContent - El contenido del mensaje a enviar.
+     * @returns {Promise<string>} Una promesa que resuelve con el texto del mensaje generado por el experto.
+     */
+    async function sendMessage(expert, messageContent) {
+        console.log(`[sendMessage] Enviando mensaje a ${expert}: "${messageContent}"`);
+        try {
+            const res = await fetch(`http://localhost:5000/api/conversation/${expert}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: messageContent })
+            });
+
+            if (!res.ok) {
+                const errorData = await res.json();
+                console.error(`[sendMessage] Error del servidor (${res.status}):`, errorData);
+                throw new Error(errorData.error || `Error en la respuesta del servidor (${res.status})`);
+            }
+
+            const responseData = await res.json();
+            console.log(`[sendMessage] Respuesta recibida de ${expert}:`, responseData);
+            await loadHistory(); // Recarga el historial para mostrar la nueva respuesta
+            return responseData.message; // <-- Devuelve solo el texto del mensaje
+        } catch (error) {
+            console.error(`[sendMessage] Error en la solicitud fetch:`, error);
+            throw new Error('Error enviando mensaje: ' + error.message);
+        }
+    }
+
+    /**
+     * Limpia todo el historial de conversación en el backend y en el frontend.
+     */
+    async function clearHistory() {
+        console.log("[clearHistory] Intentando limpiar historial...");
+        try {
+            const res = await fetch('http://localhost:5000/api/conversation/clear', { method: 'DELETE' });
+
+            if (!res.ok) {
+                const errorData = await res.json();
+                console.error("[clearHistory] Error al limpiar historial:", errorData);
+                throw new Error(errorData.error || 'Error limpiando historial');
+            }
+            chat.innerHTML = '';
+            showAlert('Éxito', 'Historial limpiado correctamente.');
+            console.log("[clearHistory] Historial limpiado con éxito.");
+        } catch (error) {
+            console.error("[clearHistory] Error en la función clearHistory:", error);
+            showAlert('Error', 'Error limpiando historial: ' + error.message);
+        }
+    }
+
+    /**
+     * Inicia un debate automático entre los expertos.
+     */
+    async function startAutoDebate() {
+        const initialMessage = userMessage.value.trim();
+        if (!initialMessage) {
+            showAlert('Advertencia', 'Escribe un mensaje inicial para el debate automático.');
+            return;
+        }
+
+        setButtonsDisabled(true); // Deshabilita los botones durante el debate
+        userMessage.value = ''; // Limpia el campo de entrada inicial inmediatamente
+
+        let currentMessage = initialMessage;
+        let currentExpert = 'dreamer'; // El soñador empieza el debate
+        const maxTurns = 8; // Número máximo de turnos en el debate (4 para cada experto)
+        const delayMs = 2000; // Retraso entre turnos en milisegundos
+
+        showAlert('Debate Automático', `Iniciando debate con ${maxTurns} turnos. El Soñador responderá primero.`);
+        console.log(`[AutoDebate] Iniciando debate con mensaje inicial: "${initialMessage}"`);
+
+        try {
+            for (let i = 0; i < maxTurns; i++) {
+                console.log(`[AutoDebate] Turno ${i + 1}: Experto actual: ${currentExpert.toUpperCase()}, Mensaje para enviar: "${currentMessage}"`);
+                
+                // Si no es el primer turno, espera un poco antes de la siguiente respuesta
+                if (i > 0) {
+                    await new Promise(resolve => setTimeout(resolve, delayMs));
+                }
+
+                // Envía el mensaje al experto actual y obtiene su respuesta
+                const expertResponseText = await sendMessage(currentExpert, currentMessage);
+                
+                // Actualiza el mensaje para el siguiente turno con la respuesta del experto
+                currentMessage = expertResponseText; 
+                
+                // Cambia al siguiente experto para el próximo turno
+                currentExpert = currentExpert === 'dreamer' ? 'realist' : 'dreamer'; 
+            }
+
+            showAlert('Debate Finalizado', `El debate automático ha concluido después de ${maxTurns} turnos.`);
+            console.log('[AutoDebate] Debate finalizado.');
+        } catch (error) {
+            console.error('[AutoDebate] Error durante el debate automático:', error);
+            showAlert('Error en Debate Automático', error.message);
+        } finally {
+            setButtonsDisabled(false); // Habilita los botones al finalizar o si hay error
+        }
+    }
+
+    // Asigna los manejadores de eventos a los botones
+    btnDreamer.addEventListener('click', async () => {
+        const message = userMessage.value.trim();
+        if (!message) {
+            showAlert('Advertencia', 'Escribe un mensaje antes de enviar');
+            return;
+        }
+        setButtonsDisabled(true);
+        try {
+            await sendMessage('dreamer', message);
+            userMessage.value = ''; // Limpia el campo solo si el usuario lo envió manualmente
+        } catch (error) {
+            showAlert('Error', error.message);
+        } finally {
+            setButtonsDisabled(false);
+        }
+    });
+
+    btnRealist.addEventListener('click', async () => {
+        const message = userMessage.value.trim();
+        if (!message) {
+            showAlert('Advertencia', 'Escribe un mensaje antes de enviar');
+            return;
+        }
+        setButtonsDisabled(true);
+        try {
+            await sendMessage('realist', message);
+            userMessage.value = ''; // Limpia el campo solo si el usuario lo envió manualmente
+        } catch (error) {
+            showAlert('Error', error.message);
+        } finally {
+            setButtonsDisabled(false);
+        }
+    });
+
+    btnClear.addEventListener('click', clearHistory);
+    btnAutoDebate.addEventListener('click', startAutoDebate); // Evento para el nuevo botón
+
+    // Carga inicial del historial
+    window.onload = loadHistory;
+</script>
+
+</body>
+</html>

@@ -1,0 +1,21 @@
+import mongoose from 'mongoose';
+
+const conversationSchema = new mongoose.Schema({
+  expert: {
+    type: String,
+    enum: ['soñador', 'realista'],
+    required: true
+  },
+  message: {
+    type: String,
+    required: true
+  },
+  createdAt: {
+    type: Date,
+    default: Date.now
+  }
+});
+
+const Conversation = mongoose.model('Conversation', conversationSchema);
+
+export default Conversation;
